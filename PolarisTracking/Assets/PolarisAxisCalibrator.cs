@@ -160,6 +160,19 @@ public class PolarisAxisCalibrator : MonoBehaviour
         if (rotationTarget == null) { Status = "no rotationTarget assigned"; return; }
         if (!hasUp) { Status = "record UP first"; return; }
 
+        // A placer that moves rotationTarget every frame would overwrite the result.
+        var placer = rotationTarget.GetComponent<PolarisCameraPlacer>();
+        if (placer != null && placer.mode != PolarisCameraPlacer.Mode.Fixed)
+        {
+            Status = $"{rotationTarget.name} is moved by its PolarisCameraPlacer ({placer.mode}), which would overwrite " +
+                     "the rotation. Set the placer to Fixed, or (to stay relative to a marker) set rotationTarget " +
+                     "to the placer's anchorTarget and turn relativeToReferenceTool on.";
+            Debug.LogWarning("PolarisAxisCalibrator: " + Status);
+            return;
+        }
+        if (placer == null && relativeToReferenceTool == false && rotationTarget.GetComponentInChildren<PolarisApply>() == null)
+            Debug.LogWarning("PolarisAxisCalibrator: relativeToReferenceTool is off, so rotationTarget should be PolarisCamera.");
+
         Quaternion q;
         if (hasForward)
         {

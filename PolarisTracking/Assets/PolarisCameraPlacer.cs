@@ -25,7 +25,7 @@ public class PolarisCameraPlacer : MonoBehaviour
 {
     public enum Mode { Fixed, CalibrateOnce, FollowMarker }
 
-    public Mode mode = Mode.FollowMarker;
+    public Mode mode = Mode.Fixed;
     public PolarisReceiver polarisReceiverObject;
     [Tooltip("The marker that defines where the tracker is (table marker or patient marker).")]
     public PolarisReceiver.Tool anchorTool = PolarisReceiver.Tool.Origin;

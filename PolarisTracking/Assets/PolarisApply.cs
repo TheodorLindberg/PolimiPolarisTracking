@@ -24,7 +24,7 @@ public class PolarisApply : MonoBehaviour
             var visible = receiver.Visible;
             for (int i = 0; i < matrices.Length; i++)
             {
-                Debug.Log($"Tool {i}: Visible={visible[i]}, Matrix=\n{matrices[i]}");
+//                Debug.Log($"Tool {i}: Visible={visible[i]}, Matrix=\n{matrices[i]}");
             }
         }
 

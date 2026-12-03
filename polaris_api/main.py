@@ -21,8 +21,13 @@ LOG_PATH = os.path.join(LOG_DIR, time.strftime("polaris_%Y%m%d_%H%M%S.jsonl"))
 
 ROMFILES = [
     "./sroms/8700339.rom",
-    "./sroms/8700340.rom",
+#    "./sroms/8700340.rom",
+    "./sroms/APPLE10.rom",
 ]
+#ROMFILES = [
+#    "./sroms/8700339.rom",
+#    "./sroms/8700340.rom",
+#]
 
 # Mirror Z: right-handed -> left-handed
 FLIP_Z = np.diag([1.0, 1.0, -1.0, 1.0])

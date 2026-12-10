@@ -202,6 +202,8 @@ MonoBehaviour:
   port: 5005
   unitsPerMm: 0.01
   logMatrices: 0
+  trackerUp: {x: 0, y: 0, z: 1}
+  trackerForward: {x: 0, y: -1, z: 0}
 --- !u!4 &291331209
 Transform:
   m_ObjectHideFlags: 0

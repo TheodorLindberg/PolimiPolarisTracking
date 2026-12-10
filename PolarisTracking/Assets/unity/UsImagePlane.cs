@@ -3,7 +3,7 @@
 //
 // Setup:
 //   1. Put this on any GameObject. Drag the tracked probe-marker Transform
-//      (the object your AHAT tracking moves) into "Probe".
+//      (ProbeTool, the object PolarisApply moves) into "Probe".
 //   2. Put UsGray.shader in the project, and either assign a material using it
 //      or add it to Project Settings > Graphics > Always Included Shaders.
 //   3. Player Settings > Publishing Settings > Capabilities: InternetClient,
@@ -31,6 +31,8 @@ public class UsImagePlane : MonoBehaviour
     public Transform probe;
     [Tooltip("Material using Unlit/UsGray. Created automatically if empty.")]
     public Material material;
+    [Tooltip("Unity units per millimetre. Must match PolarisReceiver.unitsPerMm (0.01 = 1 unit is 10 cm).")]
+    public float unitsPerMm = 0.01f;
 
     [Header("Calibration convention")]
     [Tooltip("Off: ImageToProbe is given in the probe's Unity local axes (as in us_sim_server.py).\n" +
@@ -140,9 +142,9 @@ public class UsImagePlane : MonoBehaviour
             m = flip * m * flip;
         }
 
-        Vector3 colStep = (Vector3)m.GetColumn(0) * 0.001f;   // metres per column
-        Vector3 rowStep = (Vector3)m.GetColumn(1) * 0.001f;   // metres per row
-        Vector3 origin = (Vector3)m.GetColumn(3) * 0.001f;    // centre of pixel (0,0)
+        Vector3 colStep = (Vector3)m.GetColumn(0) * unitsPerMm;   // units per column
+        Vector3 rowStep = (Vector3)m.GetColumn(1) * unitsPerMm;   // units per row
+        Vector3 origin = (Vector3)m.GetColumn(3) * unitsPerMm;    // centre of pixel (0,0)
 
         Vector3 x = colStep.normalized;
         Vector3 y = rowStep.normalized;
@@ -157,7 +159,7 @@ public class UsImagePlane : MonoBehaviour
         plane.SetActive(true);
 
         imageSize = new Vector2Int(w, h);
-        pixelSpacingMm = colStep.magnitude * 1000f;
+        pixelSpacingMm = colStep.magnitude / Mathf.Max(unitsPerMm, 1e-6f);
     }
 
     // ----------------------------------------------------------- networking

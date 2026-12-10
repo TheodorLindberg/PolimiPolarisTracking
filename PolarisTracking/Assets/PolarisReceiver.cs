@@ -1,8 +1,9 @@
 // Receives Polaris tool matrices over UDP (sent by main.py) and turns them into poses.
 // Matrices arrive already left-handed, in millimetres, one per ROM file (same order).
 //
-// All tracking maths lives here. Poses are in the Polaris camera's frame, so apply
-// them as localPosition / localRotation of objects parented under the camera object.
+// TryGetPose gives a tool's pose relative to the Polaris camera, with the camera's axes
+// turned so that trackerUp becomes Unity +Y and trackerForward becomes Unity +Z.
+// When the Polaris is moved or re-mounted, update trackerUp / trackerForward.
 using System;
 using System.Net;
 using System.Net.Sockets;
@@ -10,7 +11,7 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 
-[DefaultExecutionOrder(-100)] // parse packets before PolarisApply / PolarisCameraPlacer read them
+[DefaultExecutionOrder(-100)] // parse packets before PolarisApply reads them
 public class PolarisReceiver : MonoBehaviour
 {
     [Serializable] class ToolData { public bool visible; public float[] matrix; }
@@ -23,6 +24,34 @@ public class PolarisReceiver : MonoBehaviour
     public float unitsPerMm = 0.01f;
     [Tooltip("Log every received matrix (noisy).")]
     public bool logMatrices = false;
+
+    [Header("Tracker orientation")]
+    [Tooltip("The direction in the Polaris camera's frame (the 'unity' column of axis_test.py) " +
+             "that is real-world UP. It becomes Unity +Y.")]
+    public Vector3 trackerUp = Vector3.up;
+    [Tooltip("The direction in the Polaris camera's frame that should become Unity +Z (forward). " +
+             "Only its part at right angles to trackerUp is used.")]
+    public Vector3 trackerForward = Vector3.forward;
+
+    // Rotation that takes trackerUp -> Unity up and trackerForward -> Unity forward.
+    public Quaternion TrackerRotation
+    {
+        get
+        {
+            if (trackerUp.sqrMagnitude < 1e-8f) return Quaternion.identity;
+            Vector3 fwd = Vector3.ProjectOnPlane(trackerForward, trackerUp);
+            if (fwd.sqrMagnitude < 1e-8f) return Quaternion.FromToRotation(trackerUp, Vector3.up);
+            return Quaternion.Inverse(Quaternion.LookRotation(fwd.normalized, trackerUp.normalized));
+        }
+    }
+
+    void OnValidate()
+    {
+        if (trackerUp.sqrMagnitude < 1e-8f)
+            Debug.LogWarning("PolarisReceiver: trackerUp is zero, the tracker's axes are not turned.");
+        else if (Vector3.ProjectOnPlane(trackerForward, trackerUp).sqrMagnitude < 1e-8f)
+            Debug.LogWarning("PolarisReceiver: trackerForward is parallel to trackerUp, only trackerUp is used.");
+    }
 
     public Matrix4x4[] Matrices { get; private set; } = new Matrix4x4[0];
     public bool[] Visible { get; private set; } = new bool[0];
@@ -84,15 +113,19 @@ public class PolarisReceiver : MonoBehaviour
 
     public bool IsVisible(Tool tool) => HasTool(tool) && Visible[(int)tool];
 
-    // Pose of the tool in the Polaris camera frame (position in Unity units).
-    // Returns false when there is no data, the tool is not visible, or the matrix is invalid.
+    // Pose of the tool relative to the Polaris camera, turned by TrackerRotation
+    // (position in Unity units).
+    // False when there is no data, the tool is not visible, or the matrix is invalid.
     public bool TryGetPose(Tool tool, out Vector3 position, out Quaternion rotation)
     {
         position = Vector3.zero;
         rotation = Quaternion.identity;
         if (!IsVisible(tool)) return false;
         if (!TryMatrixToPose(Matrices[(int)tool], out position, out rotation)) return false;
-        position *= unitsPerMm;
+
+        Quaternion turn = TrackerRotation;
+        position = turn * (position * unitsPerMm);
+        rotation = turn * rotation;
         return true;
     }
 

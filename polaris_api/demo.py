@@ -2,7 +2,9 @@
 
 Tool 0 moves in a circle while spinning; tool 1 bobs up and down and
 drops out of view for 1 second every 5 seconds.
+Use --sweep for a stationary reference and a continuous axial CT sweep.
 """
+import argparse
 import json
 import os
 import math
@@ -41,6 +43,9 @@ def pose(x, y, z, yaw):
     ])
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--sweep", action="store_true", help="Sweep the MedicalImaging plane along Z")
+sweep = parser.parse_args().sweep
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 log_file = open(LOG_PATH, "w")
 print(f"Logging to {os.path.normpath(LOG_PATH)}")
@@ -53,9 +58,14 @@ try:
 
         # Polaris frame: tools sit around 1.5 m in front of the camera (negative Z)
         m = t * SPEED
-        tool0 = pose(200 * math.cos(m), 200 * math.sin(m), -1500, m)
-        tool1 = pose(-150, 100 * math.sin(2 * m), -1300, 0)
-        tool1_visible = (t % 5) < 4
+        if sweep:
+            tool0 = pose(0, 0, -1500, 0)
+            tool1 = pose(-150, 0, -1300 - 240 * math.sin(2 * m), 0)
+            tool1_visible = True
+        else:
+            tool0 = pose(200 * math.cos(m), 200 * math.sin(m), -1500, m)
+            tool1 = pose(-150, 100 * math.sin(2 * m), -1300, 0)
+            tool1_visible = (t % 5) < 4
 
         tracking = [tool0, tool1 if tool1_visible else np.full((4, 4), np.nan)]
 

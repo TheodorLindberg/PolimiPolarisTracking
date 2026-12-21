@@ -68,3 +68,6 @@ PolarisTracking/*.suo
 PolarisTracking/*.user
 PolarisTracking/*.pidb
 PolarisTracking/*.booproj
+# Local medical data
+dicom_receiver/data/
+dicom_receiver/.pytest_cache/

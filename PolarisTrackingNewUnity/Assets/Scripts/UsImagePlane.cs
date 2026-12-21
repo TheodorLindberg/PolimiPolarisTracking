@@ -44,6 +44,10 @@ public class UsImagePlane : MonoBehaviour
     public float receivedFps;
     public Vector2Int imageSize;
     public float pixelSpacingMm;
+    public int frameVersion { get; private set; }
+    public byte[] latestPixels { get; private set; }
+    public Matrix4x4 latestImageToProbeMm { get; private set; }
+    public Transform ProbeTransform => probe;
 
     // shared between network thread and main thread
     readonly object frameLock = new object();
@@ -99,11 +103,26 @@ public class UsImagePlane : MonoBehaviour
         {
             UploadTexture(pixels, w, h);
             PlacePlane(mMm, w, h);
+            latestPixels = pixels;
+            latestImageToProbeMm = mMm;
+            frameVersion++;
             frameCounter++;
         }
 
         fpsTimer += Time.deltaTime;
         if (fpsTimer > 1f) { receivedFps = frameCounter / fpsTimer; frameCounter = 0; fpsTimer = 0; }
+    }
+
+    /// <summary>Returns the newest decoded image without copying its pixel buffer.</summary>
+    public bool TryGetLatestFrame(out byte[] pixels, out int width, out int height,
+                                  out Matrix4x4 imageToProbeMm, out int version)
+    {
+        pixels = latestPixels;
+        width = imageSize.x;
+        height = imageSize.y;
+        imageToProbeMm = latestImageToProbeMm;
+        version = frameVersion;
+        return pixels != null && width > 0 && height > 0;
     }
 
     void OnDestroy()
